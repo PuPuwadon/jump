@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Visual & Audio System Research v1.13</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&display=swap');
+
+        * { -webkit-tap-highlight-color: transparent; user-select: none; box-sizing: border-box; }
+        
+        body { 
+            background: #fdfcf0; 
+            color: #333333; /* ปรับสีตัวอักษรให้เข้มขึ้น */
+            font-family: 'Kanit', sans-serif; 
+            margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            height: 100vh; overflow: hidden; touch-action: manipulation;
+        }
+
+        .box { 
+            width: 90%; max-width: 380px; padding: 35px; 
+            border-radius: 30px; 
+            background: #ffffff; 
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1); 
+            text-align: center;
+        }
+
+        h2 { color: #5a8fb3; margin-bottom: 15px; font-weight: 600; font-size: 1.8rem; }
+        p { color: #444444; font-size: 1.1rem; line-height: 1.6; font-weight: 400; }
+
+        /* ปรับปรุงปุ่มให้สวยและชัดเจน */
+        .btn { 
+            background: #bde0fe; 
+            color: #2c5d7d; 
+            border: none; padding: 20px 35px; border-radius: 20px; 
+            font-size: 1.3rem; cursor: pointer; margin-top: 25px; 
+            width: 100%; font-weight: 600;
+            box-shadow: 0 8px 0 #8ecae6;
+            transition: 0.2s;
+        }
+        .btn:active { transform: translateY(4px); box-shadow: 0 4px 0 #8ecae6; }
+
+        /* หน้าจัมสแกน */
+        #scare-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: black; z-index: 9998; }
+        #scare-screen img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* หน้าวิดีโอและปุ่มกดใหม่ */
+        #funny-content { 
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: #000; z-index: 9999; flex-direction: column; align-items: center; justify-content: center; 
+        }
+        video { width: 100%; height: 100%; object-fit: contain; }
+        
+        .overlay-sorry {
+            position: absolute; top: 10%; width: 100%; text-align: center;
+            font-size: 2.5rem; color: #ffafcc; font-weight: bold; text-shadow: 3px 3px #fff;
+            pointer-events: none;
+        }
+
+        /* ปุ่มเริ่มใหม่ขนาดใหญ่ขึ้นพิเศษ */
+        .btn-retry { 
+            position: absolute; bottom: 40px; 
+            background: #ffcfd2; color: #b05a5d; 
+            border: none; padding: 25px 50px; border-radius: 50px; 
+            font-size: 1.5rem; font-weight: bold; cursor: pointer;
+            box-shadow: 0 10px 0 #e5a4a6;
+            width: 80%;
+        }
+
+        #start-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #fdfcf0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+        /* ข้อความจางในด่านสุดท้าย (ปรับให้ใหญ่และชัดขึ้นนิดนึง) */
+        #secret-text { font-size: 2.2rem; color: #fdfcf0; margin: 50px 0; font-weight: bold; transition: color 5s ease-in-out; }
+        
+        #target { 
+            width: 160px; height: 160px; background: #ffcfd2; 
+            margin: 20px auto; border-radius: 40px; 
+            box-shadow: 0 10px 0 #f1a7a9;
+            transition: 0.1s; 
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <div class="box">
+            <h2>Research v1.13</h2>
+            <p>กรุณาเตรียมความพร้อม<br>เพื่อเริ่มต้นการทดสอบประสิทธิภาพ</p>
+            <button class="btn" onclick="initGame()">แตะเพื่อเริ่มทดสอบ</button>
+        </div>
+    </div>
+
+    <div id="lvl1" class="box" style="display:none;">
+        <h2 style="color:#6ab072;">ด่านที่ 1: ความไว</h2>
+        <p>แตะที่กล่องทันทีเมื่อเปลี่ยนเป็นสีเขียว<br><b>ความสำเร็จ: <span id="count" style="color:#2ecc71;">0</span>/3</b></p>
+        <div id="target"></div>
+        <p id="msg" style="color:#888;">รอสัญญาณไฟสีเขียว...</p>
+    </div>
+
+    <div id="lvl2" class="box" style="display:none;">
+        <h2 style="color:#5a8fb3;">ด่านที่ 2: เช็คเสียง</h2>
+        <p><b>สำคัญ: กรุณาเร่งเสียงให้สุด</b><br>เพื่อตรวจสอบคลื่นรบกวนในพื้นหลัง</p>
+        <button class="btn" onclick="goToLvl3()">เร่งเสียงเสร็จแล้ว ไปต่อ</button>
+    </div>
+
+    <div id="lvl3" class="box" style="display:none;">
+        <h2 style="color:#ff8fab;">ด่านสุดท้าย</h2>
+        <p>เพ่งมองข้อความในกล่องด้านล่าง<br>เมื่อเห็นแล้วให้กดปุ่มสรุปผล</p>
+        <div id="secret-text">รักนะค้ะ</div>
+        <button class="btn" onclick="triggerScare()" style="background:#ffcfd2; color:#b05a5d; box-shadow: 0 8px 0 #e5a4a6;">สรุปผลการทดสอบ</button>
+    </div>
+
+    <div id="scare-screen">
+        <img src="Ghost.jpg">
+    </div>
+
+    <div id="funny-content">
+        <div class="overlay-sorry">ขอโทษน้าา 🙏💖</div>
+        <video id="end-video" playsinline>
+            <source src="SWdance.mp4" type="video/mp4">
+        </video>
+        <button class="btn-retry" onclick="location.reload()">↺ ทดสอบอีกครั้ง</button>
+    </div>
+
+    <audio id="bg-music" loop><source src="BK.mp3" type="audio/mpeg"></audio>
+    <audio id="scream"><source src="Jump.mp3" type="audio/mpeg"></audio>
+
+    <script>
+        const bgMusic = document.getElementById('bg-music');
+        const scream = document.getElementById('scream');
+        const endVideo = document.getElementById('end-video');
+        let reactionCount = 0;
+
+        function initGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('lvl1').style.display = 'block';
+            startReaction();
+        }
+
+        function startReaction() {
+            const target = document.getElementById('target');
+            const msg = document.getElementById('msg');
+            target.style.background = '#ffcfd2';
+            target.style.boxShadow = '0 10px 0 #f1a7a9';
+            msg.innerText = 'รอสัญญาณไฟสีเขียว...';
+            target.onclick = null;
+            
+            const randomTime = Math.floor(Math.random() * 2000) + 1500;
+            setTimeout(() => {
+                target.style.background = '#b9fbc0';
+                target.style.boxShadow = '0 10px 0 #98db9f';
+                msg.innerText = 'แตะเดี๋ยวนี้!';
+                target.onclick = () => {
+                    reactionCount++;
+                    document.getElementById('count').innerText = reactionCount;
+                    if (reactionCount < 3) { 
+                        startReaction(); 
+                    } else {
+                        document.getElementById('lvl1').style.display = 'none';
+                        document.getElementById('lvl2').style.display = 'block';
+                        bgMusic.play().catch(e => console.log("Audio error"));
+                    }
+                };
+            }, randomTime);
+        }
+
+        function goToLvl3() {
+            bgMusic.pause();
+            bgMusic.currentTime = 0;
+            document.getElementById('lvl2').style.display = 'none';
+            document.getElementById('lvl3').style.display = 'block';
+            // ปรับสีให้ชัดขึ้นนิดนึง
+            setTimeout(() => { document.getElementById('secret-text').style.color = '#ffc8dd'; }, 3000);
+        }
+
+        function triggerScare() {
+            document.getElementById('scare-screen').style.display = 'block';
+            scream.play().catch(e => console.log("Audio error"));
+            
+            if (navigator.vibrate) { 
+                navigator.vibrate([500, 100, 500, 100, 500]); 
+            }
+
+            setTimeout(() => {
+                document.getElementById('scare-screen').style.display = 'none';
+                document.getElementById('funny-content').style.display = 'flex';
+                scream.pause();
+                endVideo.play(); 
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
